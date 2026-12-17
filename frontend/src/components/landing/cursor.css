@@ -1,0 +1,10 @@
+.editorial-cursor { will-change: left, top; }
+
+@media (max-width: 540px) {
+  .editorial-landing, .editorial-landing * { cursor: auto; }
+  .editorial-cursor { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .editorial-cursor { display: none; }
+}
