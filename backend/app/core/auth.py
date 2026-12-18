@@ -42,6 +42,7 @@ def get_current_user(
         if normalized_dev_user_id:
             return CurrentUser(user_id=normalized_dev_user_id)
 
+
     aws_event = request.scope.get("aws.event")
     if not isinstance(aws_event, dict):
         raise _unauthorized()
@@ -54,11 +55,15 @@ def get_current_user(
     if not isinstance(authorizer, dict):
         raise _unauthorized()
 
-    jwt = authorizer.get("jwt")
-    if not isinstance(jwt, dict):
-        raise _unauthorized()
+    # REST API Cognito authorizer format
+    claims = authorizer.get("claims")
 
-    claims = jwt.get("claims")
+    # Also support HTTP API JWT authorizer format
+    if not isinstance(claims, dict):
+        jwt = authorizer.get("jwt")
+        if isinstance(jwt, dict):
+            claims = jwt.get("claims")
+
     if not isinstance(claims, dict):
         raise _unauthorized()
 
@@ -68,8 +73,10 @@ def get_current_user(
 
     email = claims.get("email")
     name = claims.get("name")
+
     return CurrentUser(
         user_id=user_id.strip(),
         email=email if isinstance(email, str) else None,
         name=name if isinstance(name, str) else None,
     )
+

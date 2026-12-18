@@ -364,7 +364,40 @@ def test_dev_auth_header_is_ignored_outside_local(environment, caplog) -> None:
     assert "ignored outside" in caplog.text
 
 
-def test_cognito_claims_are_read_from_api_gateway_event() -> None:
+def test_rest_api_cognito_claims_are_read_from_api_gateway_event() -> None:
+    request = Request({
+        "type": "http",
+        "method": "GET",
+        "path": "/",
+        "headers": [],
+        "query_string": b"",
+        "server": ("test", 80),
+        "client": ("test", 123),
+        "scheme": "http",
+        "aws.event": {
+            "requestContext": {
+                "authorizer": {
+                    "claims": {
+                        "sub": "cognito-user",
+                        "email": "alex@example.com",
+                        "name": "Alex Noel",
+                    },
+                },
+            },
+        },
+    })
+
+    current_user = get_current_user(
+        request,
+        Settings(environment="prod", allow_dev_auth=False),
+    )
+
+    assert current_user.user_id == "cognito-user"
+    assert current_user.email == "alex@example.com"
+    assert current_user.name == "Alex Noel"
+
+
+def test_http_api_jwt_claims_are_also_supported() -> None:
     request = Request({
         "type": "http",
         "method": "GET",
