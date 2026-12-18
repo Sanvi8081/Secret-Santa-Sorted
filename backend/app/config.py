@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     aws_region: str | None = None
     cors_allowed_origins: Annotated[list[str], NoDecode] = ["http://localhost:5173"]
     api_root_path: str = ""
+    allow_dev_auth: bool = False
 
     model_config = SettingsConfigDict(
         env_file=".env",
