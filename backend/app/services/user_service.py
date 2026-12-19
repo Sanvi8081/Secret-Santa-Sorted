@@ -90,7 +90,7 @@ def update_user(
     expression_names = {}
     expression_values = {}
     set_parts = []
-    for index, key in enumerate(("name", "description"), start=1):
+    for index, key in enumerate(("name", "email", "description"), start=1):
         if key not in values:
             continue
         expression_names[f"#k{index}"] = key

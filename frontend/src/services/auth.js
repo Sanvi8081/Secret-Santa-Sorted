@@ -55,6 +55,11 @@ export async function getAuthenticatedUser() {
   return getCurrentUser()
 }
 
+export async function getCognitoIdToken({ forceRefresh = false } = {}) {
+  const session = await fetchAuthSession(forceRefresh ? { forceRefresh: true } : undefined)
+  return session.tokens?.idToken?.toString() || null
+}
+
 export function isUnconfirmedUserError(error) {
   return error?.name === 'UserNotConfirmedException'
 }

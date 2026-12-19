@@ -219,6 +219,38 @@ def test_profile_and_settings_services_reject_null_required_values(monkeypatch) 
         )
 
 
+def test_profile_update_persists_email(monkeypatch) -> None:
+    calls = []
+
+    class FakeTable:
+        item = {
+            "user_id": "u1",
+            "name": "Old Name",
+            "email": "old@example.com",
+            "description": None,
+            "created_at": "2026-01-01T00:00:00Z",
+            "updated_at": "2026-01-01T00:00:00Z",
+        }
+
+        def get_item(self, Key, **kwargs):
+            return {"Item": self.item}
+
+        def update_item(self, **kwargs):
+            calls.append(kwargs)
+            self.item["name"] = kwargs["ExpressionAttributeValues"][":v1"]
+            self.item["email"] = kwargs["ExpressionAttributeValues"][":v2"]
+
+    monkeypatch.setattr(user_service, "get_users_table", lambda: FakeTable())
+
+    profile = user_service.update_user(
+        "u1",
+        UserUpdate(name="New Name", email="new@example.com"),
+    )
+
+    assert profile.email == "new@example.com"
+    assert calls[0]["ExpressionAttributeValues"][":v2"] == "new@example.com"
+
+
 def test_join_rejects_when_participant_limit_is_already_reached(monkeypatch) -> None:
     calls = []
 

@@ -15,7 +15,7 @@ function activeIndex(route) {
   return 0
 }
 
-function AvatarMenu({ onLogout }) {
+function AvatarMenu({ onLogout, userName }) {
   const [open, setOpen] = useState(false)
   const rootRef = useRef(null)
   useEffect(() => {
@@ -33,9 +33,9 @@ function AvatarMenu({ onLogout }) {
     }
   }, [])
   return <div className="avatar-menu" ref={rootRef}>
-    <button className="avatar-button" type="button" onClick={() => setOpen(!open)} aria-label="Open account menu" aria-expanded={open} aria-controls="avatar-popover">A</button>
+    <button className="avatar-button" type="button" onClick={() => setOpen(!open)} aria-label="Open account menu" aria-expanded={open} aria-controls="avatar-popover">{userName?.[0] || 'A'}</button>
     {open && <div className="avatar-popover" id="avatar-popover">
-      <p>Alex Noel</p>
+      <p>{userName || 'My account'}</p>
       <a href="#/profile" onClick={() => setOpen(false)}><User size={17} strokeWidth={1.7} />My Profile</a>
       <a href="#/settings" onClick={() => setOpen(false)}><Settings size={17} strokeWidth={1.7} />Settings</a>
       <button type="button" onClick={onLogout}><LogOut size={17} strokeWidth={1.7} />Log out</button>
@@ -43,7 +43,7 @@ function AvatarMenu({ onLogout }) {
   </div>
 }
 
-function TopNav({ route, onLogout }) {
+function TopNav({ route, onLogout, userName, unreadCount }) {
   const index = activeIndex(route)
   return <header className="top-nav">
     <a className="top-nav-brand" href="#/dashboard" aria-label="Secret Santa, Sorted dashboard"><span>✦</span>Secret Santa, Sorted.</a>
@@ -52,8 +52,8 @@ function TopNav({ route, onLogout }) {
       <span className="top-nav-indicator" aria-hidden="true" />
     </nav>
     <div className="top-nav-actions">
-      <a className="top-nav-bell" href="#/notifications" aria-label="Notifications"><Bell size={19} strokeWidth={1.7} /><span>2</span></a>
-      <AvatarMenu onLogout={onLogout} />
+      <a className="top-nav-bell" href="#/notifications" aria-label="Notifications"><Bell size={19} strokeWidth={1.7} />{unreadCount > 0 && <span>{unreadCount}</span>}</a>
+      <AvatarMenu onLogout={onLogout} userName={userName} />
     </div>
   </header>
 }
@@ -65,9 +65,9 @@ function MobileTabBar({ route }) {
   </nav>
 }
 
-export function AppShell({ children, route, onLogout }) {
+export function AppShell({ children, route, onLogout, userName, unreadCount }) {
   return <div className="app-shell">
-    <TopNav route={route} onLogout={onLogout} />
+    <TopNav route={route} onLogout={onLogout} userName={userName} unreadCount={unreadCount} />
     <main className="app-page-container">{children}</main>
     <MobileTabBar route={route} />
   </div>
