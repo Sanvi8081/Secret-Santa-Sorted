@@ -1,3 +1,11 @@
+# Python backend
+.venv/
+venv/
+.env
+.env.*
+!backend/.env.example
+__pycache__/
+.pytest_cache/
 # ==============================
 # Secret Santa, Sorted
 # Git Ignore Configuration
