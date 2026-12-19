@@ -10,7 +10,7 @@ class UserUpdate(BaseModel):
         },
     )
 
-    name: str | None = Field(default=None, min_length=1, max_length=120)
+    name: str = Field(default=None, min_length=1, max_length=120)
     email: str | None = Field(
         default=None,
         min_length=3,
@@ -51,9 +51,9 @@ class SettingsUpdate(BaseModel):
         },
     )
 
-    exchange_reminders: bool | None = None
-    invitation_updates: bool | None = None
-    wishlist_updates: bool | None = None
+    exchange_reminders: bool = None
+    invitation_updates: bool = None
+    wishlist_updates: bool = None
 
 
 class SettingsResponse(BaseModel):

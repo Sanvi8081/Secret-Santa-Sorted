@@ -53,15 +53,15 @@ class EventUpdate(BaseModel):
         json_schema_extra={"examples": [{"budget": 40.0}]},
     )
 
-    name: str | None = Field(default=None, min_length=1, max_length=120)
+    name: str = Field(default=None, min_length=1, max_length=120)
     description: str | None = Field(default=None, max_length=1000)
-    event_date: datetime | None = None
-    budget: float | None = Field(default=None, ge=0, le=1_000_000)
+    event_date: datetime = None
+    budget: float = Field(default=None, ge=0, le=1_000_000)
 
     @field_validator("event_date")
     @classmethod
-    def require_timezone(cls, value: datetime | None) -> datetime | None:
-        if value is not None and value.tzinfo is None:
+    def require_timezone(cls, value: datetime) -> datetime:
+        if value.tzinfo is None:
             raise ValueError("event_date must include a UTC offset")
         return value
 

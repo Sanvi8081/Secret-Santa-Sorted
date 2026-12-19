@@ -1,8 +1,8 @@
 import logging
-
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
+from botocore.exceptions import ClientError
 
 from app.api.routes.assignments import router as assignments_router
 from app.api.routes.dashboard import router as dashboard_router
@@ -54,8 +54,6 @@ app.include_router(wishlist_router)
 app.include_router(assignments_router)
 app.include_router(notifications_router)
 
-# TODO: Register future routers here.
-
 
 def _domain_status(error: DomainError) -> int:
     if isinstance(error, NotFoundError):
@@ -97,12 +95,20 @@ async def domain_error_handler(request: Request, exc: DomainError) -> JSONRespon
     )
 
 
-@app.exception_handler(NotImplementedError)
-async def not_implemented_handler(request: Request, exc: NotImplementedError) -> JSONResponse:
-    return JSONResponse(
-        status_code=501,
-        content={"detail": "Not implemented yet", "code": "NOT_IMPLEMENTED"},
-    )
+@app.exception_handler(ClientError)
+async def dynamodb_error_handler(request: Request, exc: ClientError) -> JSONResponse:
+    code = exc.response.get("Error", {}).get("Code", "")
+    if code in {"ConditionalCheckFailedException", "TransactionCanceledException"}:
+        status, detail, error_code = 409, "The operation could not be completed due to a concurrent change", "CONFLICT"
+    elif code == "ResourceNotFoundException":
+        status, detail, error_code = 404, "Required database resource was not found", "NOT_FOUND"
+    elif code == "ValidationException":
+        status, detail, error_code = 400, "The database rejected the operation", "BUSINESS_RULE"
+    elif code == "ProvisionedThroughputExceededException":
+        status, detail, error_code = 500, "The database is temporarily busy", "INTERNAL_ERROR"
+    else:
+        status, detail, error_code = 500, "An unexpected database error occurred", "INTERNAL_ERROR"
+    return JSONResponse(status_code=status, content={"detail": detail, "code": error_code})
 
 
 @app.exception_handler(Exception)

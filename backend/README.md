@@ -1,8 +1,8 @@
 # Secret Santa, Sorted backend
 
-Milestone 1 provides a FastAPI application with a public `GET /health` endpoint,
-safe environment-based settings, CORS, a Mangum Lambda adapter, and a
-DynamoDB-ready placeholder.
+The backend provides FastAPI routes for users, events, participants, wishlists,
+assignments, notifications, and dashboard data. DynamoDB access is implemented
+through the AWS SDK and Cognito `sub` values are used as user identifiers.
 
 ## Prerequisites
 
@@ -68,9 +68,12 @@ pytest -v
 ```text
 backend/
   app/
-    api/routes/health.py
+    api/routes/
+    core/
     db/client.py
     config.py
+    schemas/
+    services/
     main.py
   lambda_handler.py
   tests/test_health.py
@@ -81,8 +84,9 @@ backend/
   README.md
 ```
 
-## Coming next
+## DynamoDB and Cognito setup
 
-- DynamoDB integration after the table schema is shared.
-- Cognito claim validation at API Gateway or in application code.
-- Additional API routes and business modules.
+See `../docs/database-design.md` and `../docs/implementation-decisions.md`.
+The application does not create AWS resources. Configure the two table names and
+region through environment variables, and configure API Gateway to pass Cognito
+claims to the Lambda authorizer event.

@@ -18,7 +18,11 @@ router = APIRouter(prefix="/api/v1", tags=["users"])
 def get_me(
     current_user: CurrentUser = Depends(get_current_user),
 ) -> UserResponse:
-    return user_service.get_user(current_user.user_id)
+    return user_service.get_user(
+        current_user.user_id,
+        name=current_user.name,
+        email=current_user.email,
+    )
 
 
 @router.patch(
@@ -32,7 +36,12 @@ def update_me(
     request: UserUpdate,
     current_user: CurrentUser = Depends(get_current_user),
 ) -> UserResponse:
-    return user_service.update_user(current_user.user_id, request)
+    return user_service.update_user(
+        current_user.user_id,
+        request,
+        name=current_user.name,
+        email=current_user.email,
+    )
 
 
 @router.get(

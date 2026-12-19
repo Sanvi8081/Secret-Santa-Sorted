@@ -38,11 +38,11 @@ class WishlistUpdate(BaseModel):
         json_schema_extra={"examples": [{"price": 20.0}]},
     )
 
-    title: str | None = Field(default=None, min_length=1, max_length=120)
+    title: str = Field(default=None, min_length=1, max_length=120)
     description: str | None = Field(default=None, max_length=1000)
-    price: float | None = Field(default=None, ge=0, le=1_000_000)
-    tag: WishlistTag | None = None
-    image: str | None = Field(default=None, max_length=500)
+    price: float = Field(default=None, ge=0, le=1_000_000)
+    tag: WishlistTag = None
+    image: str = Field(default=None, max_length=500)
 
 
 class WishlistItemResponse(BaseModel):

@@ -299,30 +299,6 @@ def test_domain_errors_map_to_status(
     assert result.json()["code"] == error.code
 
 
-@pytest.mark.parametrize(
-    "method,path,body,module,function_name,response,status",
-    SUCCESS_CASES,
-)
-def test_unmodified_stubs_return_501(
-    method,
-    path,
-    body,
-    module,
-    function_name,
-    response,
-    status,
-) -> None:
-    override_current_user()
-
-    result = client.request(method, path, json=body)
-
-    assert result.status_code == 501
-    assert result.json() == {
-        "detail": "Not implemented yet",
-        "code": "NOT_IMPLEMENTED",
-    }
-
-
 def _request_with_dev_header(user_id: str) -> Request:
     return Request({
         "type": "http",
@@ -355,7 +331,12 @@ def test_whitespace_dev_auth_header_is_treated_as_missing() -> None:
 
 @pytest.mark.parametrize("environment", ["dev", "prod"])
 def test_dev_auth_header_is_ignored_outside_local(environment, caplog) -> None:
-    settings = Settings(environment=environment, allow_dev_auth=True)
+    settings = Settings(
+        environment=environment,
+        allow_dev_auth=True,
+        pagination_secret="a-secure-test-pagination-secret-for-dev-and-prod",
+        _env_file=None,
+    )
 
     with pytest.raises(AuthenticationError) as exc:
         get_current_user(_request_with_dev_header("test-user"), settings)
@@ -389,7 +370,12 @@ def test_rest_api_cognito_claims_are_read_from_api_gateway_event() -> None:
 
     current_user = get_current_user(
         request,
-        Settings(environment="prod", allow_dev_auth=False),
+        Settings(
+            environment="prod",
+            allow_dev_auth=False,
+            pagination_secret="a-secure-test-pagination-secret-for-prod",
+            _env_file=None,
+        ),
     )
 
     assert current_user.user_id == "cognito-user"
@@ -424,7 +410,12 @@ def test_http_api_jwt_claims_are_also_supported() -> None:
 
     current_user = get_current_user(
         request,
-        Settings(environment="prod", allow_dev_auth=False),
+        Settings(
+            environment="prod",
+            allow_dev_auth=False,
+            pagination_secret="a-secure-test-pagination-secret-for-prod",
+            _env_file=None,
+        ),
     )
 
     assert current_user.user_id == "cognito-user"
