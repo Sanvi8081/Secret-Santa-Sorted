@@ -35,6 +35,10 @@ export function TiltCard({ children, className = '', as: Tag = 'article', ...pro
 export function Modal({ open, onClose, title, children, className = '' }) {
   const panelRef = useRef(null)
   const titleId = useId()
+  const onCloseRef = useRef(onClose)
+  useEffect(() => {
+    onCloseRef.current = onClose
+  }, [onClose])
   useEffect(() => {
     if (!open) return undefined
     const previous = document.activeElement
@@ -42,7 +46,7 @@ export function Modal({ open, onClose, title, children, className = '' }) {
     const focusable = () => [...panel.querySelectorAll('button, a, input, textarea, [tabindex]:not([tabindex="-1"])')].filter((element) => !element.disabled)
     focusable()[0]?.focus()
     function keydown(event) {
-      if (event.key === 'Escape') onClose()
+      if (event.key === 'Escape') onCloseRef.current()
       if (event.key !== 'Tab') return
       const items = focusable()
       if (!items.length) return
@@ -56,7 +60,7 @@ export function Modal({ open, onClose, title, children, className = '' }) {
       document.removeEventListener('keydown', keydown)
       previous?.focus()
     }
-  }, [open, onClose])
+  }, [open])
   if (!open) return null
   return <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}><section ref={panelRef} className={`ui-modal ${className}`} role="dialog" aria-modal="true" aria-labelledby={titleId}><button className="ui-modal-close" type="button" onClick={onClose} aria-label="Close modal">×</button><p className="section-label">A little something</p><h2 id={titleId}>{title}</h2>{children}</section></div>
 }

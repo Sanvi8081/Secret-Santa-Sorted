@@ -70,6 +70,7 @@ export function friendlyAuthError(error) {
     InvalidPasswordException: 'Choose a stronger password that meets the account requirements.',
     CodeMismatchException: 'That verification code is incorrect. Check the email and try again.',
     ExpiredCodeException: 'That code has expired. Request a new code and try again.',
+    InvalidParameterException: 'The email, code, or password is invalid. Check the details and try again.',
     UserNotConfirmedException: 'Please verify your email address before logging in.',
     NotAuthorizedException: 'The email or password is incorrect, or this action is not allowed.',
     UserNotFoundException: 'We couldn’t find an account with that email address.',

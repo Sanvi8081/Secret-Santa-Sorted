@@ -521,9 +521,12 @@
   columns: 2;
   display: block;
 }
-.wishlist-grid .wishlist-card {
+.wishlist-grid .wishlist-item {
   break-inside: avoid;
   margin-bottom: 22px;
+  width: 100%;
+}
+.wishlist-grid .wishlist-card {
   width: 100%;
 }
 

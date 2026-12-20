@@ -257,14 +257,30 @@ p { line-height: 1.65; }
 .reveal-name { color: #E8D2A2; font-family: "Pinyon Script", cursive; font-size: clamp(54px,8vw,82px); line-height: 1; text-shadow: 0 0 26px rgba(184,146,74,.42); }
 .reveal-wishlist { background: rgba(251,247,240,.94); color: var(--ink); margin-top: 25px; padding: 22px; }
 
+.assignment-status-card {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  box-shadow: var(--surface-shadow);
+  margin: 24px 0;
+  max-width: 760px;
+  padding: clamp(24px,5vw,42px);
+}
+.assignment-status-card h2 { font-size: clamp(28px,5vw,42px); margin: 18px 0 8px; }
+.assignment-status-card > p { color: var(--muted); max-width: 540px; }
+.assignment-name { border-top: 1px solid var(--line); display: grid; gap: 7px; margin: 24px 0; padding-top: 22px; }
+.assignment-name span, .assignment-name small { color: var(--muted); font-size: 11px; }
+.assignment-name strong { color: var(--burgundy); font-family: "Pinyon Script", cursive; font-size: clamp(38px,7vw,58px); line-height: 1; }
+.assignment-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+.assignment-facts { margin-top: 0; max-width: 760px; }
+
 .wishlist-card { display: flex; overflow: hidden; }
 .wishlist-flip { min-height: 210px; transform-style: preserve-3d; }
 .wishlist-front, .wishlist-back { backface-visibility: hidden; inset: 0; transition: transform .55s cubic-bezier(.22,1,.36,1); }
 .wishlist-front { display: flex; }
 .wishlist-back { background: var(--burgundy-deep); color: var(--paper); display: grid; padding: 24px; place-content: center; position: absolute; transform: rotateY(180deg); }
 .wishlist-back p { color: #E7DACC; }
-.wishlist-flip:hover .wishlist-front, .wishlist-flip:focus-within .wishlist-front { transform: rotateY(180deg); }
-.wishlist-flip:hover .wishlist-back, .wishlist-flip:focus-within .wishlist-back { transform: rotateY(0); }
+.wishlist-flip:hover .wishlist-front { transform: rotateY(180deg); }
+.wishlist-flip:hover .wishlist-back { transform: rotateY(0); }
 .wishlist-image {
   align-items: center;
   background:
@@ -281,8 +297,11 @@ p { line-height: 1.65; }
 .wishlist-title { align-items: start; display: flex; gap: 12px; justify-content: space-between; margin: 11px 0 8px; }
 .wishlist-title strong { color: var(--burgundy); }
 .wishlist-body > p { color: var(--muted); font-size: 12px; margin: 0; }
-.card-actions { display: flex; gap: 15px; margin-top: 20px; }
-.card-actions button { background: transparent; border: 0; color: var(--burgundy); font-size: 11px; font-weight: 700; padding: 0; }
+.wishlist-item { break-inside: avoid; margin-bottom: 22px; }
+.card-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 10px; }
+.card-actions button { background: transparent; border: 1px solid var(--line); border-radius: 3px; color: var(--burgundy); font-size: 11px; font-weight: 700; min-height: 36px; padding: 8px 14px; }
+.card-actions button:hover { border-color: var(--burgundy); }
+.card-actions button:disabled { cursor: not-allowed; opacity: .55; }
 
 .modal-backdrop { align-items: center; backdrop-filter: blur(10px); background: rgba(78,16,32,.46); display: flex; inset: 0; justify-content: center; padding: 20px; position: fixed; z-index: 20; }
 .modal {
@@ -360,6 +379,8 @@ p { line-height: 1.65; }
   .stat-card span { font-size: 10px; }
   .form-columns { grid-template-columns: 1fr; }
   .event-detail-head { flex-direction: column; }
+  .assignment-actions { flex-direction: column; }
+  .assignment-actions .button { width: 100%; }
   .wishlist-card { display: block; }
   .wishlist-image { height: 150px; width: 100%; }
   .auth-page { padding: 22px 18px 55px; }

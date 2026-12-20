@@ -214,6 +214,20 @@ function AuthPage({ kind, onAuthenticated }) {
     }
   }
 
+  async function resendResetCode() {
+    setError('')
+    setNotice('')
+    setBusy(true)
+    try {
+      await beginPasswordReset(form.email)
+      setNotice('A new password reset code has been sent.')
+    } catch (authError) {
+      setError(friendlyAuthError(authError))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const fields = kind === 'signup'
     ? [['name', 'Full name', 'text', 'Your name'], ['email', 'Email address', 'email', 'you@example.com'], ['password', 'Password', 'password', 'Choose a password']]
     : kind === 'login'
@@ -234,11 +248,12 @@ function AuthPage({ kind, onAuthenticated }) {
     {notice && <div className="auth-message auth-notice" role="status">{notice}</div>}
     {error && <div className="auth-message auth-error" role="alert">{error}</div>}
     <form onSubmit={handleSubmit}>
-      <div className="form-fields">{fields.map(([name, label, type, placeholder]) => <label key={name}>{label}<input name={name} required type={type} placeholder={placeholder} value={form[name]} onChange={setField} autoComplete={name === 'password' ? (kind === 'login' ? 'current-password' : 'new-password') : name === 'email' ? 'email' : 'off'} disabled={busy} /></label>)}</div>
+      <div className="form-fields">{fields.map(([name, label, type, placeholder]) => <label key={name}>{label}<input name={name} required type={type} placeholder={placeholder} value={form[name]} onChange={setField} autoComplete={name === 'password' ? (kind === 'login' ? 'current-password' : 'new-password') : name === 'email' ? 'email' : 'off'} minLength={name === 'password' && kind !== 'login' ? 8 : undefined} disabled={busy} /></label>)}</div>
       {kind === 'login' && <a className="form-link forgot-link" href="#/forgot-password">Forgot password?</a>}
       <Button type="submit" icon="arrow" disabled={busy}>{busy ? 'Please wait…' : config.button}</Button>
     </form>
     {verifyMode && <button className="auth-resend" type="button" onClick={resendCode} disabled={busy}>Resend verification code</button>}
+    {kind === 'reset' && <button className="auth-resend" type="button" onClick={resendResetCode} disabled={busy}>Send a new reset code</button>}
     <div className="auth-links">{footer}</div><small>Secure sign-in powered by Amazon Cognito.</small>
   </main></div>
 }
@@ -426,7 +441,13 @@ function EventPage({ id }) {
         setEvent(eventData)
         setParticipants(participantData.items)
         if (eventData.drawn) {
-          getMatchedWishlist(id).then((data) => active && setWishlist(data.items)).catch(() => {})
+          getAssignment(id)
+            .then(async (assignment) => {
+              if (!active || !assignment.revealed) return
+              const data = await getMatchedWishlist(id)
+              if (active) setWishlist(data.items)
+            })
+            .catch(() => {})
         }
       })
       .catch((requestError) => active && setError(errorMessage(requestError)))
@@ -461,10 +482,71 @@ function EventPage({ id }) {
     </Banner>
     <JourneyPath currentStep={event.drawn ? 3 : 2} eventId={id} compact />
     <section className="participant-strip"><div><p className="eyebrow">Taking part</p><h2>{participants.length} familiar faces.</h2></div><div>{participants.map((participant) => <span key={participant.participant_id} title={participant.name}>{participant.name.split(' ').map((part) => part[0]).join('')}</span>)}</div></section>
-    <section className="workshop"><div className="section-row"><div><p className="eyebrow">Exchange workshop</p><h2>What happens next.</h2></div>{event.drawn ? <a className="button button-primary" href={`#/event/${id}/reveal`}>Go to reveal <Icon name="arrow" /></a> : event.role === 'Hosting' ? <button className="button button-primary" onClick={() => setDrawOpen(true)}><Icon name="sparkle" />Draw names</button> : <span />}</div><div className="workshop-grid"><a href={`#/event/${id}/participants`}><Icon name="users" /><strong>{event.role === 'Hosting' ? 'Manage participants' : 'View participants'}</strong><Icon name="arrow" size={17} /></a><a href={`#/event/${id}/reveal`}><Icon name="sparkle" /><strong>Reveal assignment</strong><Icon name="arrow" size={17} /></a><a href={`#/event/${id}/santa`}><Icon name="heart" /><strong>My Secret Santa</strong><Icon name="arrow" size={17} /></a><a href={`#/event/${id}/wishlist`}><Icon name="gift" /><strong>Friend’s wishlist</strong><Icon name="arrow" size={17} /></a></div></section>
+    <section className="workshop"><div className="section-row"><div><p className="eyebrow">Exchange workshop</p><h2>What happens next.</h2></div>{event.drawn ? <a className="button button-primary" href={`#/event/${id}/assignment`}>View assignment <Icon name="arrow" /></a> : event.role === 'Hosting' ? <button className="button button-primary" onClick={() => setDrawOpen(true)}><Icon name="sparkle" />Draw names</button> : <span />}</div><div className="workshop-grid"><a href={`#/event/${id}/participants`}><Icon name="users" /><strong>{event.role === 'Hosting' ? 'Manage participants' : 'View participants'}</strong><Icon name="arrow" size={17} /></a><a href={`#/event/${id}/assignment`}><Icon name="sparkle" /><strong>My assignment</strong><Icon name="arrow" size={17} /></a><a href={`#/event/${id}/santa`}><Icon name="heart" /><strong>My Secret Santa</strong><Icon name="arrow" size={17} /></a><a href={`#/event/${id}/wishlist`}><Icon name="gift" /><strong>Friend’s wishlist</strong><Icon name="arrow" size={17} /></a></div></section>
     <section className="event-wishlist-preview"><div className="section-row"><div><p className="eyebrow">Wishlist preview</p><h2>A few thoughtful ideas.</h2></div><a className="text-link" href={`#/event/${id}/wishlist`}>Open wishlist <Icon name="arrow" /></a></div><div className="event-wishlist-grid">{wishlist.map((item) => <article key={item.id}><span>{item.image}</span><div><strong>{item.title}</strong><small>{item.price}</small></div></article>)}</div></section>
     <Modal open={drawOpen} onClose={() => setDrawOpen(false)} title="Ready to draw names?"><p>Everyone’s names will be assigned in secret. You can’t undo this draw.</p><button className="button button-primary" onClick={handleDraw} disabled={drawBusy}><Icon name="sparkle" />{drawBusy ? 'Drawing…' : 'Draw names now'}</button></Modal>
     <Toast open={drawDone} message="Names drawn — the sparkle has begun!" />
+  </>
+}
+
+function AssignmentPage({ id }) {
+  const [event, setEvent] = useState(null)
+  const [assignment, setAssignment] = useState(null)
+  const [status, setStatus] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    let active = true
+    getEvent(id)
+      .then(async (eventData) => {
+        if (!active) return
+        setEvent(eventData)
+        if (!eventData.drawn) {
+          setStatus('pending')
+          return
+        }
+        try {
+          const assignmentData = await getAssignment(id)
+          if (!active) return
+          setAssignment(assignmentData)
+          setStatus(assignmentData.revealed ? 'completed' : 'ready')
+        } catch (requestError) {
+          if (!active) return
+          if (requestError?.status === 400) setStatus('pending')
+          else if (requestError?.status === 404) setStatus('empty')
+          else throw requestError
+        }
+      })
+      .catch((requestError) => active && setError(errorMessage(requestError)))
+      .finally(() => active && setLoading(false))
+    return () => { active = false }
+  }, [id])
+
+  if (loading) return <PageLoading />
+  if (error) return <PageError error={error} />
+  if (!event) return <PageError error="Event not found." />
+
+  const statusCopy = {
+    pending: ['Waiting for the draw', 'The host has not drawn names yet. Check back after the exchange is ready.'],
+    ready: ['Your assignment is ready', 'Your assigned person is hidden until you reveal the assignment.'],
+    completed: ['Assignment revealed', 'You have revealed your Secret Santa assignment.'],
+    empty: ['Assignment unavailable', 'No assignment was found for this event.'],
+  }[status] || ['Checking assignment', 'We are checking your assignment status.']
+
+  return <>
+    <a className="back-link" href={`#/event/${id}`}><Icon name="back" size={17} />Back to event</a>
+    <PageIntro eyebrow={event.name} title="My Assignment" copy="Your Secret Santa status, kept private until you are ready." />
+    <section className="assignment-status-card">
+      <span className={`status-pill ${status === 'completed' ? 'status-green' : 'status-berry'}`}>{status === 'completed' ? 'Revealed' : status === 'ready' ? 'Ready' : status === 'pending' ? 'Pending' : 'Unavailable'}</span>
+      <h2>{statusCopy[0]}</h2>
+      <p>{statusCopy[1]}</p>
+      {status === 'completed' && <div className="assignment-name"><span>Your assigned person</span><strong>{assignment.matchedUserName}</strong><small>Gift budget: ${assignment.budget}</small></div>}
+      {status === 'ready' && <a className="button button-primary" href={`#/event/${id}/reveal`}>Reveal assignment <Icon name="sparkle" /></a>}
+      {status === 'completed' && <div className="assignment-actions"><a className="button button-outline" href={`#/event/${id}/reveal`}>View reveal</a><a className="button button-primary" href={`#/event/${id}/wishlist`}>View friend’s wishlist <Icon name="arrow" /></a></div>}
+      {status === 'pending' && <a className="button button-outline" href={`#/event/${id}`}>Return to event</a>}
+    </section>
+    <section className="event-facts assignment-facts"><div><Icon name="calendar" /><span>Gift exchange<strong>{event.date}</strong></span></div><div><Icon name="gift" /><span>Gift budget<strong>{event.budget}</strong></span></div><div><Icon name="users" /><span>Participants<strong>{event.participants}</strong></span></div></section>
   </>
 }
 
@@ -623,7 +705,8 @@ function FriendWishlist({ id }) {
     <a className="back-link" href={`#/event/${id}`}><Icon name="back" size={17} />Back to event</a>
     <div className="form-page-head"><p className="eyebrow">Thoughtful gifting</p><h1><AccentTitle>Friend’s Wishlist</AccentTitle></h1><p>Reveal your assignment to see your match’s gift ideas.</p></div>
     {!assignment?.revealed ? <div className="empty-card"><div className="empty-icon"><Icon name="lock" /></div><h2>Not revealed yet</h2><p>Your match’s wishlist will appear here after you unwrap your assignment.</p><a className="button button-outline" href={`#/event/${id}/reveal`}>Go to assignment <Icon name="arrow" size={18} /></a></div>
-      : <><p className="eyebrow">{wishlist?.matchedUserName}’s wishlist</p><div className="wishlist-grid">{wishlist?.items.map((item) => <article className="wishlist-card" key={item.id}><div className="wishlist-front"><div className="wishlist-image">{item.image}</div><div className="wishlist-body"><span className="wishlist-tag">{item.tag}</span><div className="wishlist-title"><h3>{item.title}</h3><strong>{item.price}</strong></div><p>{item.note}</p></div></div></article>)}</div></>}
+      : wishlist?.items.length ? <><p className="eyebrow">{wishlist.matchedUserName}’s wishlist</p><div className="wishlist-grid">{wishlist.items.map((item) => <article className="wishlist-card" key={item.id}><div className="wishlist-front"><div className="wishlist-image">{item.image}</div><div className="wishlist-body"><span className="wishlist-tag">{item.tag}</span><div className="wishlist-title"><h3>{item.title}</h3><strong>{item.price}</strong></div><p>{item.note}</p></div></div></article>)}</div></>
+        : <div className="empty-card"><div className="empty-icon"><Icon name="gift" /></div><h2>No gift ideas yet</h2><p>{wishlist?.matchedUserName || 'Your friend'} has not added any wishlist items.</p></div>}
   </>
 }
 
@@ -634,6 +717,7 @@ function WishlistPage() {
   const [editingId, setEditingId] = useState(null)
   const [form, setForm] = useState({ title: '', description: '', price: '20', tag: 'nice_to_have', image: '🎁' })
   const [busy, setBusy] = useState(false)
+  const [removeBusyId, setRemoveBusyId] = useState('')
   const [error, setError] = useState('')
   const [toast, setToast] = useState(false)
   const [toastMessage, setToastMessage] = useState('')
@@ -690,7 +774,8 @@ function WishlistPage() {
   }
 
   async function remove(itemId) {
-    setBusy(true)
+    if (removeBusyId) return
+    setRemoveBusyId(itemId)
     setError('')
     try {
       await deleteWishlist(itemId)
@@ -701,7 +786,7 @@ function WishlistPage() {
     } catch (requestError) {
       setError(errorMessage(requestError))
     } finally {
-      setBusy(false)
+      setRemoveBusyId('')
     }
   }
 
@@ -710,7 +795,16 @@ function WishlistPage() {
   return <>
     <PageIntro eyebrow="Thoughtful gifting" title="My Wishlist" copy="Give your Secret Santa a few ideas they can actually use." action={<Button onClick={openAdd} icon="plus">Add gift</Button>} />
     {error && <PageError error={error} />}
-    {items.length ? <div className="wishlist-grid">{items.map((item) => <article className="wishlist-card wishlist-flip" key={item.id}><div className="wishlist-front"><div className="wishlist-image">{item.image}</div><div className="wishlist-body"><span className="wishlist-tag">{item.tag}</span><div className="wishlist-title"><h3>{item.title}</h3><strong>{item.price}</strong></div><p>{item.note}</p><div className="card-actions"><button onClick={() => openEdit(item)}>Edit</button><button onClick={() => remove(item.id)} disabled={busy}>Remove</button></div></div></div><div className="wishlist-back"><p className="eyebrow">Gift detail</p><h3>{item.title}</h3><p>{item.note}</p><strong>{item.price}</strong></div></article>)}</div>
+    {items.length ? <div className="wishlist-grid">{items.map((item) => <article className="wishlist-item" key={item.id}>
+      <div className="wishlist-card wishlist-flip">
+        <div className="wishlist-front"><div className="wishlist-image">{item.image}</div><div className="wishlist-body"><span className="wishlist-tag">{item.tag}</span><div className="wishlist-title"><h3>{item.title}</h3><strong>{item.price}</strong></div><p>{item.note}</p></div></div>
+        <div className="wishlist-back"><p className="eyebrow">Gift detail</p><h3>{item.title}</h3><p>{item.note}</p><strong>{item.price}</strong></div>
+      </div>
+      <div className="card-actions">
+        <button type="button" onClick={() => openEdit(item)}>Edit</button>
+        <button type="button" onClick={() => remove(item.id)} disabled={removeBusyId === item.id}>{removeBusyId === item.id ? 'Removing…' : 'Remove'}</button>
+      </div>
+    </article>)}</div>
       : <div className="empty-card"><div className="empty-icon"><Icon name="gift" /></div><h2>Your wishlist is a blank page.</h2><p>Add one thoughtful idea and give your Secret Santa a lovely place to begin.</p><Button onClick={openAdd} icon="plus">Add your first gift</Button></div>}
     <Modal open={modal} onClose={() => setModal(false)} title={editingId ? 'Edit gift idea' : 'Add a gift idea'}><form className="modal-form" onSubmit={saveGift}>
       <label>Gift name<input autoFocus required value={form.title} onChange={(event) => setForm({ ...form, title: event.target.value })} placeholder="A cozy holiday gift" /></label>
@@ -875,13 +969,13 @@ function SettingsPage({ onLogout }) {
   }
 
   if (loading) return <PageLoading />
-  return <><PageIntro eyebrow="Your account" title="Settings" copy="Make the workshop work for you." /><section className="settings-card"><h2>Notification preferences</h2>{[['reminders','Exchange reminders','Get a nudge before it’s time to exchange gifts.'],['invitations','Invitation updates','Hear when there’s news about an invitation.'],['wishlist','Wishlist updates','Hear when your Secret Santa match updates their list.']].map(([key,title,copy]) => <label className="toggle-row" key={key}><span><strong>{title}</strong><small>{copy}</small></span><input type="checkbox" checked={prefs[key]} onChange={() => toggle(key)} disabled={busy} /><i /></label>)}{error && <PageError error={error} />}{logoutError && <div className="auth-message auth-error" role="alert">{logoutError}</div>}<div className="settings-actions"><a href="#/reset-password">Reset password</a><button onClick={handleLogout} disabled={logoutBusy}>{logoutBusy ? 'Logging out…' : 'Log out'}</button></div></section></>
+  return <><PageIntro eyebrow="Your account" title="Settings" copy="Make the workshop work for you." /><section className="settings-card"><h2>Notification preferences</h2>{[['reminders','Exchange reminders','Get a nudge before it’s time to exchange gifts.'],['invitations','Invitation updates','Hear when there’s news about an invitation.'],['wishlist','Wishlist updates','Hear when your Secret Santa match updates their list.']].map(([key,title,copy]) => <label className="toggle-row" key={key}><span><strong>{title}</strong><small>{copy}</small></span><input type="checkbox" checked={prefs[key]} onChange={() => toggle(key)} disabled={busy} /><i /></label>)}{error && <PageError error={error} />}{logoutError && <div className="auth-message auth-error" role="alert">{logoutError}</div>}<div className="settings-actions"><a href="#/forgot-password">Reset password</a><button onClick={handleLogout} disabled={logoutBusy}>{logoutBusy ? 'Logging out…' : 'Log out'}</button></div></section></>
 }
 
-const publicRoutes = new Set(['/', '/signup', '/login', '/verify-email', '/forgot-password', '/reset-password'])
+const publicRoutes = new Set(['/', '/signup', '/login', '/verify-email'])
 const protectedRoutes = new Set(['/dashboard', '/events', '/my-events', '/create-event', '/join-event', '/wishlist', '/notifications', '/profile', '/edit-profile', '/settings'])
 function isProtectedRoute(route) {
-  return protectedRoutes.has(route) || /^\/event\/[^/]+(?:\/(participants|reveal|santa|wishlist))?$/.test(route)
+  return protectedRoutes.has(route) || /^\/event\/[^/]+(?:\/(participants|assignment|reveal|santa|wishlist))?$/.test(route)
 }
 
 function App() {
@@ -978,11 +1072,12 @@ function App() {
     if (route === '/profile') return shell(<ProfilePage profile={profile} error={profileError} />)
     if (route === '/edit-profile') return shell(<EditProfilePage key={profile?.id || 'profile-loading'} profile={profile} profileError={profileError} onProfileUpdated={handleProfileUpdated} />)
     if (route === '/settings') return shell(<SettingsPage onLogout={handleLogout} />)
-    const eventMatch = route.match(/^\/event\/([^/]+)(?:\/(participants|reveal|santa|wishlist))?$/)
+    const eventMatch = route.match(/^\/event\/([^/]+)(?:\/(participants|assignment|reveal|santa|wishlist))?$/)
     if (eventMatch) {
       const [, id, sub] = eventMatch
       if (!sub) return shell(<EventPage id={id} />)
       if (sub === 'participants') return shell(<ParticipantsPage id={id} />)
+      if (sub === 'assignment') return shell(<AssignmentPage id={id} />)
       if (sub === 'reveal') return shell(<RevealPage id={id} />)
       if (sub === 'santa') return shell(<RevealPage id={id} santa />)
       return shell(<FriendWishlist id={id} />)
