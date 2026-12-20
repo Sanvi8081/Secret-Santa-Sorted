@@ -6,6 +6,7 @@ from app.schemas.dashboard import DashboardSummaryResponse, JourneyStep
 from app.schemas.event import EventResponse, EventRole, EventStatus
 from app.schemas.notification import NotificationResponse, NotificationType
 from app.schemas.wishlist import WishlistItemResponse
+from app.services import user_service
 
 
 def _parse_iso(value: str) -> datetime:
@@ -13,6 +14,7 @@ def _parse_iso(value: str) -> datetime:
 
 
 def get_dashboard_summary(user_id: str) -> DashboardSummaryResponse:
+    user_service.get_user(user_id)
     app_table = get_app_table()
     profile = get_users_table().get_item(
         Key={"PK": f"USER#{user_id}", "SK": "PROFILE"},

@@ -14,19 +14,29 @@ export class ApiError extends Error {
 
 async function authenticatedHeaders(forceRefresh = false) {
   const headers = {}
-  let token
+
   try {
-    token = await getCognitoIdToken({ forceRefresh })
-  } catch {
-    token = null
+    const token = await getCognitoIdToken({ forceRefresh })
+
+    console.log('[Auth Debug]', {
+      forceRefresh,
+      tokenAvailable: Boolean(token),
+      tokenLength: token?.length || 0,
+    })
+
+    if (token) headers.Authorization = `Bearer ${token}`
+  } catch (error) {
+    console.error('[Auth Debug] Token retrieval failed:', error)
   }
-  if (token) headers.Authorization = `Bearer ${token}`
+
   if (import.meta.env.DEV && LOCAL_DEV_USER_ID) {
     headers['X-Dev-User-Id'] = LOCAL_DEV_USER_ID
   }
+
+  console.log('[API Debug] Authorization header attached:', Boolean(headers.Authorization))
+
   return headers
 }
-
 export async function apiRequest(endpoint, options = {}, forceRefresh = false) {
   const headers = {
     ...(options.body ? { 'Content-Type': 'application/json' } : {}),
