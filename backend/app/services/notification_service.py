@@ -74,7 +74,10 @@ def get_unread_count(user_id: str) -> UnreadCountResponse:
         try:
             response = table.query(
                 KeyConditionExpression="PK = :pk AND begins_with(SK, :prefix)",
-                FilterExpression="read = :false",
+                FilterExpression="#read = :false",
+                ExpressionAttributeNames={
+                    "#read": "read",
+                },
                 ExpressionAttributeValues={
                     ":pk": f"USER#{user_id}",
                     ":prefix": "NOTIFICATION#",

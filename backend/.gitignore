@@ -7,3 +7,4 @@ __pycache__/
 lambda.zip
 dist/
 .aws-sam/
+package/

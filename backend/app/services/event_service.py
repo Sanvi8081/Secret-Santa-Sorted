@@ -1,3 +1,4 @@
+
 import secrets
 import string
 from datetime import datetime, timezone
@@ -152,6 +153,7 @@ def list_events(
         else f"events:memberships:user={user_id}:role={role_context}:status={status_context}:limit={limit}"
     )
     exclusive_start = decode_last_key(next_token, context)
+
     if scope == EventScope.discover:
         items = []
         last_key = exclusive_start
@@ -234,6 +236,7 @@ def list_events(
                 break
         if not last_key:
             break
+
     return EventListResponse(
         items=items,
         next_token=encode_last_key(last_key, context) if len(items) == limit and last_key else None,
@@ -242,22 +245,24 @@ def list_events(
 
 def create_event(user_id: str, request: EventCreate) -> EventResponse:
     table = get_app_table()
-    serializer = TypeSerializer()
 
     for attempt in range(5):
         event_id = str(uuid4())
         now = _now()
         invite_code = _generate_invite_code()
+
         existing = table.query(
             IndexName="GSI1",
             KeyConditionExpression="GSI1PK = :invite",
             ExpressionAttributeValues={":invite": f"INVITE#{invite_code}"},
             Limit=1,
         ).get("Items", [])
+
         if existing:
             continue
 
         event_date = _event_date_text(request.event_date)
+
         item = {
             "PK": f"EVENT#{event_id}",
             "SK": "METADATA",
@@ -280,6 +285,7 @@ def create_event(user_id: str, request: EventCreate) -> EventResponse:
             "created_at": now,
             "updated_at": now,
         }
+
         membership = {
             "PK": f"EVENT#{event_id}",
             "SK": f"PARTICIPANT#{user_id}",
@@ -293,6 +299,7 @@ def create_event(user_id: str, request: EventCreate) -> EventResponse:
             "GSI3PK": f"USER#{user_id}",
             "GSI3SK": f"PARTICIPANT#{event_id}",
         }
+
         invite_reservation = {
             "PK": f"INVITE#{invite_code}",
             "SK": "RESERVATION",
@@ -308,30 +315,21 @@ def create_event(user_id: str, request: EventCreate) -> EventResponse:
                     {
                         "Put": {
                             "TableName": table.name,
-                            "Item": {
-                                key: serializer.serialize(value)
-                                for key, value in item.items()
-                            },
+                            "Item": item,
                             "ConditionExpression": "attribute_not_exists(PK)",
                         }
                     },
                     {
                         "Put": {
                             "TableName": table.name,
-                            "Item": {
-                                key: serializer.serialize(value)
-                                for key, value in membership.items()
-                            },
+                            "Item": membership,
                             "ConditionExpression": "attribute_not_exists(SK)",
                         }
                     },
                     {
                         "Put": {
                             "TableName": table.name,
-                            "Item": {
-                                key: serializer.serialize(value)
-                                for key, value in invite_reservation.items()
-                            },
+                            "Item": invite_reservation,
                             "ConditionExpression": "attribute_not_exists(PK)",
                         }
                     },
@@ -364,18 +362,22 @@ def get_event(user_id: str, event_id: str) -> EventResponse:
 def update_event(user_id: str, event_id: str, request: EventUpdate) -> EventResponse:
     item = _get_event_item(event_id)
     _require_host(event_id, user_id)
+
     if item.get("deleting"):
         raise ConflictError("Event deletion is in progress")
     if item.get("drawn"):
         raise ConflictError("Event details cannot be changed after the draw")
+
     values = request.model_dump(exclude_unset=True)
     if any(key in values and values[key] is None for key in ("name", "event_date", "budget")):
         raise BusinessRuleError("Event name, date, and budget cannot be null")
     if not values:
         return _to_event(item, user_id)
+
     expression_names = {}
     expression_values = {}
     event_date_text = None
+
     for index, (key, value) in enumerate(values.items(), start=1):
         if key == "event_date":
             try:
@@ -383,26 +385,33 @@ def update_event(user_id: str, event_id: str, request: EventUpdate) -> EventResp
             except (AttributeError, ValueError, OverflowError, BusinessRuleError):
                 raise BusinessRuleError("event_date must include a valid UTC offset")
             event_date_text = value
+
         if key == "budget" and value is not None:
             value = Decimal(str(value))
+
         expression_names[f"#k{index}"] = key
         expression_values[f":v{index}"] = value
+
     set_parts = [
         f"#k{i} = :v{i}"
         for i in range(1, len(values) + 1)
         if f"#k{i}" in expression_names
     ]
+
     if event_date_text is not None:
         expression_names["#gsi2sk"] = "GSI2SK"
         expression_values[":gsi2sk"] = f"{event_date_text}#{event_id}"
         set_parts.append("#gsi2sk = :gsi2sk")
+
     expression_names["#updated"] = "updated_at"
     expression_values[":updated"] = _now()
     set_parts.append("#updated = :updated")
+
     expression_names["#drawn"] = "drawn"
     expression_names["#version"] = "membership_version"
     expression_values[":false"] = False
     expression_values[":version"] = int(item.get("membership_version", 0))
+
     try:
         get_app_table().update_item(
             Key=_event_key(event_id),
@@ -413,10 +422,12 @@ def update_event(user_id: str, event_id: str, request: EventUpdate) -> EventResp
         )
     except ClientError as exc:
         raise dynamodb_error(exc, "Event update")
+
     updated = get_app_table().get_item(
         Key=_event_key(event_id),
         ConsistentRead=True,
     ).get("Item")
+
     return _to_event(updated or item, user_id)
 
 
@@ -424,6 +435,7 @@ def delete_event(user_id: str, event_id: str) -> None:
     table = get_app_table()
     item = _get_event_item(event_id)
     _require_host(event_id, user_id)
+
     if item.get("drawn"):
         raise ConflictError("A drawn event cannot be deleted")
     if item.get("deleting"):
@@ -431,6 +443,7 @@ def delete_event(user_id: str, event_id: str) -> None:
 
     serializer = TypeSerializer()
     now = _now()
+
     try:
         table.meta.client.transact_write_items(
             TransactItems=[
@@ -460,15 +473,18 @@ def delete_event(user_id: str, event_id: str) -> None:
         kwargs = {}
         if start:
             kwargs["ExclusiveStartKey"] = start
+
         response = table.query(
             KeyConditionExpression="PK = :pk",
             ExpressionAttributeValues={":pk": f"EVENT#{event_id}"},
             **kwargs,
         )
+
         records = [
             record for record in response.get("Items", [])
             if record["SK"] != "METADATA"
         ]
+
         for offset in range(0, len(records), 99):
             chunk = records[offset:offset + 99]
             try:
@@ -488,15 +504,18 @@ def delete_event(user_id: str, event_id: str) -> None:
                 )
             except ClientError as exc:
                 raise dynamodb_error(exc, "Event deletion")
+
         start = response.get("LastEvaluatedKey")
         if not start:
             break
+
     try:
         table.delete_item(
             Key=_event_key(event_id),
             ConditionExpression="deleting = :true",
             ExpressionAttributeValues={":true": True},
         )
+
         invite_code = item.get("invite_code")
         if invite_code:
             table.delete_item(
@@ -509,17 +528,21 @@ def delete_event(user_id: str, event_id: str) -> None:
 def join_event(user_id: str, invite_code: str) -> EventResponse:
     table = get_app_table()
     code = invite_code.strip().upper()
+
     result = table.query(
         IndexName="GSI1",
         KeyConditionExpression="GSI1PK = :invite",
         ExpressionAttributeValues={":invite": f"INVITE#{code}"},
         Limit=1,
     )
+
     items = result.get("Items", [])
     if not items:
         raise NotFoundError("Invite code not found")
+
     event_id = items[0]["event_id"]
     item = _get_event_item(event_id)
+
     if item.get("deleting"):
         raise ConflictError("Event deletion is in progress")
     if item.get("drawn"):
@@ -528,6 +551,7 @@ def join_event(user_id: str, invite_code: str) -> EventResponse:
         raise ConflictError("You have already joined this event")
     if int(item.get("participant_count", 0)) >= MAX_EVENT_PARTICIPANTS:
         raise ConflictError("Event has reached its participant limit")
+
     now = _now()
     membership = {
         "PK": f"EVENT#{event_id}",
@@ -542,8 +566,10 @@ def join_event(user_id: str, invite_code: str) -> EventResponse:
         "GSI3PK": f"USER#{user_id}",
         "GSI3SK": f"PARTICIPANT#{event_id}",
     }
+
     serializer = TypeSerializer()
     version = int(item.get("membership_version", 0))
+
     try:
         table.meta.client.transact_write_items(
             TransactItems=[
@@ -580,25 +606,32 @@ def join_event(user_id: str, invite_code: str) -> EventResponse:
         )
     except ClientError as exc:
         raise dynamodb_error(exc, "Join event")
+
     updated = table.get_item(
         Key=_event_key(event_id),
         ConsistentRead=True,
     ).get("Item") or item
+
     return _to_event(updated, user_id)
 
 
 def leave_event(user_id: str, event_id: str) -> None:
     table = get_app_table()
     item = _get_event_item(event_id)
+
     if item.get("deleting"):
         raise ConflictError("Event deletion is in progress")
+
     membership = _require_membership(event_id, user_id)
+
     if membership.get("role") == "host":
         raise ForbiddenError("The host cannot leave the event")
     if item.get("drawn"):
         raise ConflictError("Participants cannot leave after the draw")
+
     serializer = TypeSerializer()
     version = int(item.get("membership_version", 0))
+
     try:
         table.meta.client.transact_write_items(
             TransactItems=[
