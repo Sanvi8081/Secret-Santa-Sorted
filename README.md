@@ -78,13 +78,7 @@ flowchart LR
 Amplify obtains the Cognito ID token. The frontend sends it to API Gateway, which validates the JWT and supplies `sub`, `email`, and `name` claims. Mangum adapts the API Gateway event to FastAPI; services enforce authorization before Boto3 accesses DynamoDB.
 
 ## Application Screenshots
-
-No screenshots are currently stored in the repository. Add real captures before submission:
-
-| Landing / dashboard | Exchange / reveal |
-|---|---|
-| `Add landing-page screenshot` | `Add exchange-detail screenshot` |
-| `Add dashboard screenshot` | `Add assignment-reveal screenshot` |
+yet to put
 
 ## Quick Start
 
@@ -128,14 +122,9 @@ npm run build
 - **Frontend:** ESLint passed and the Vite production build passed.
 - The repository has no configured frontend unit/browser test runner or coverage report.
 
-## Team Beyond Bits
+## Team 200 OK
 
-Team Beyond Bits built the React/Vite experience, FastAPI and DynamoDB domain services, Cognito authentication flow, Lambda/Mangum adapter, API Gateway integration design, and hackathon documentation.
+Team 200 OK built the React/Vite experience, FastAPI and DynamoDB domain services, Cognito authentication flow, Lambda/Mangum adapter, API Gateway integration design, and hackathon documentation.
 
-Individual contributor names are not recorded in the repository metadata.
 
-## Future Scope
 
-- Private-event visibility and invitation controls
-- Cognito Post Confirmation provisioning trigger
-- Infrastructure-as-code, automated deployment, and operational monitoring
