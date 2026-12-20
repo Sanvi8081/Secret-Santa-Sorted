@@ -437,4 +437,4 @@ The strongest part of the project is not a single feature—it is the complete e
 
 ---
 
-**Built with care by Team Beyond Bits for 200OK AWS Winter Hacks.**
+**Built with care by Team 200OK for AWS Winter Hacks.**
