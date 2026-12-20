@@ -77,8 +77,7 @@ flowchart LR
 
 Amplify obtains the Cognito ID token. The frontend sends it to API Gateway, which validates the JWT and supplies `sub`, `email`, and `name` claims. Mangum adapts the API Gateway event to FastAPI; services enforce authorization before Boto3 accesses DynamoDB.
 
-## Application Screenshots
-yet to put
+
 
 ## Quick Start
 
